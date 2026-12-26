@@ -34,13 +34,14 @@
   .pin.sel { outline:4px solid #1d1a15; z-index:3; }
   .via { position:absolute; width:18px; height:18px; margin:-9px 0 0 -9px; padding:0; min-width:0; min-height:0; border-radius:50%; background:#fff; border:3px solid var(--ink); touch-action:none; cursor:move; }
   .via.mid { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:2px; opacity:.75; }
-  #hint { left:50%; bottom:10px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); padding:6px 10px; font-size:13px; z-index:4; cursor:auto; }
+  #hint { left:50%; bottom:34px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); padding:6px 10px; font-size:13px; z-index:4; cursor:auto; }
   .pin.small { width:16px; height:16px; margin:-8px 0 0 -8px; z-index:1; }
   .pin.small::after { content:""; position:absolute; inset:-9px; border-radius:50%; }
   .pin.small.sel { z-index:3; }
   .places { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 10px; }
   #list .places button { width:auto; display:inline-block; font-size:13px; padding:3px 9px; margin:0; border:1px solid var(--line); border-radius:999px; background:var(--bg); }
   #list .places button[aria-current="true"] { border-color:var(--acc); background:var(--acc); color:#fff; }
+  #credit { position:absolute; left:8px; bottom:6px; max-width:calc(100% - 16px); padding:2px 8px; border-radius:6px; background:rgba(255,253,248,.85); color:var(--dim); font-size:11px; pointer-events:none; z-index:3; }
   .box { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 18px rgba(60,45,20,.22); }
   #card { width:min(340px,calc(100% - 16px)); overflow:auto; padding:12px; cursor:auto; z-index:5; }
   #card h2 { font-size:16px; margin:0 28px 8px 0; }
@@ -96,7 +97,8 @@
     <button data-z="0.714" aria-label="Loitonna">−</button>
     <button data-z="fit" aria-label="Näytä koko kartta">⤢</button>
   </div>
-  <div id="hint" class="box" hidden>Reitin mutka: vedä viivan pientä pistettä. Napauta mutkaa poistaaksesi.</div>
+  <div id="credit">Karttapohjat © Chaosium Inc. ja alkuperäiset tekijät · Epäkaupallinen fanikäyttö</div>
+    <div id="hint" class="box" hidden>Reitin mutka: vedä viivan pientä pistettä. Napauta mutkaa poistaaksesi.</div>
   <div id="card" class="box" hidden></div>
 </main>
 <aside id="side" aria-label="Aikajana">
