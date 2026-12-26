@@ -544,6 +544,8 @@ function addPoint(x, y) {
 }
 $("allBtn").onclick = () => mode(false);
 $("onlyBtn").onclick = () => mode(true);
+// Julkisella sivulla muokkaus näkyy vain osoitteen lopulla ?muokkaa
+$("editBtn").hidden = location.hostname.endsWith("github.io") && !new URLSearchParams(location.search).has("muokkaa");
 $("editBtn").onclick = () => {
   if (!edit) only = false;
   edit = !edit; $("editBtn").setAttribute("aria-pressed", edit);
