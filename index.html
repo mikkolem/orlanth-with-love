@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>From Orlanth with Love</title>
+<meta name="claude:search" content="From Orlanth with Love -roolipelikampanjan kartta ja aikajana. Karttaa zoomataan ja raahataan, aikajanalta tai kartan pisteestä näkee pelikerran päivämäärän ja tiivistelmän. Muokkaustilassa pisteitä voi lisätä ja siirtää.">
+<style>
+  :root { color-scheme:light; --bg:#f3eee3; --panel:#fffdf8; --ink:#2b251b; --dim:#6f654f; --line:#ddd2bc; --acc:#a86f12; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.4 system-ui,sans-serif; display:flex; flex-direction:column; }
+  header { background:var(--panel); padding:8px 12px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header { border-bottom:1px solid var(--line); }
+  button, input, textarea, select { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
+  h1 { font:600 19px/1.2 Georgia,serif; letter-spacing:.02em; }
+  label.layer { display:flex; gap:5px; align-items:center; cursor:pointer; }
+  .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .spacer { flex:1; }
+  #main { flex:1; display:flex; min-height:0; }
+  #view { position:relative; flex:1; min-width:0; overflow:hidden; touch-action:none; cursor:grab; min-height:200px; }
+  #view.drag { cursor:grabbing; }
+  #view.edit { cursor:crosshair; }
+  #stage { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #stage img { display:block; user-select:none; -webkit-user-drag:none; }
+  #img { position:relative; }
+  #stage .bg { position:absolute; left:0; top:0; max-width:none; transform-origin:0 0; filter:grayscale(.65) contrast(.9) brightness(1.1); }
+  #stage svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .pin { position:absolute; width:28px; height:28px; margin:-14px 0 0 -14px; padding:0; border-radius:50%; border:2px solid #fff; color:#fff; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.6); touch-action:none; }
+  .pin.now { width:36px; height:36px; margin:-18px 0 0 -18px; outline:3px solid var(--acc); z-index:2; }
+  .pin.sel { outline:4px solid #1d1a15; z-index:3; }
+  .via { position:absolute; width:18px; height:18px; margin:-9px 0 0 -9px; padding:0; min-width:0; min-height:0; border-radius:50%; background:#fff; border:3px solid var(--ink); touch-action:none; cursor:move; }
+  .via.mid { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:2px; opacity:.75; }
+  #hint { left:50%; bottom:10px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); padding:6px 10px; font-size:13px; z-index:4; cursor:auto; }
+  .pin.small { width:16px; height:16px; margin:-8px 0 0 -8px; z-index:1; }
+  .pin.small::after { content:""; position:absolute; inset:-9px; border-radius:50%; }
+  .pin.small.sel { z-index:3; }
+  .places { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 10px; }
+  #list .places button { width:auto; display:inline-block; font-size:13px; padding:3px 9px; margin:0; border:1px solid var(--line); border-radius:999px; background:var(--bg); }
+  #list .places button[aria-current="true"] { border-color:var(--acc); background:var(--acc); color:#fff; }
+  .box { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 18px rgba(60,45,20,.22); }
+  #card { width:min(340px,calc(100% - 16px)); overflow:auto; padding:12px; cursor:auto; z-index:5; }
+  #card h2 { font-size:16px; margin:0 28px 8px 0; }
+  #card p { white-space:pre-line; }
+  #card small { display:block; padding-right:28px; }
+  #close { position:absolute; top:6px; right:6px; width:30px; height:30px; padding:0; font-size:18px; line-height:1; }
+  #card small { color:var(--dim); }
+  #card input, #card textarea, #card select { width:100%; margin:3px 0 8px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  #zoom { left:10px; top:10px; display:flex; flex-direction:column; z-index:4; }
+  #zoom button { border:0; min-width:34px; }
+  [hidden] { display:none !important; }
+  #side { width:clamp(340px,34vw,460px); font-size:16px; flex:none; display:flex; flex-direction:column; background:var(--panel); border-left:1px solid var(--line); }
+  #sideHead { display:none; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); }
+  #list { list-style:none; overflow:auto; padding:6px 10px 12px; }
+  #list li { position:relative; padding-left:16px; border-left:2px solid var(--line); }
+  #list li::before { content:""; position:absolute; left:-6px; top:18px; width:10px; height:10px; border-radius:50%; background:var(--acc); }
+  #list button { display:block; width:100%; text-align:left; background:none; border-color:transparent; padding:12px 10px; }
+  #list button:hover { border-color:var(--line); }
+  #list button[aria-current="true"] { background:var(--bg); border-color:var(--acc); }
+  .meta { display:block; font-size:13px; color:var(--dim); }
+  .title { display:block; font-weight:600; font-size:18px; margin:2px 0 4px; }
+  .sum { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; font-size:15px; line-height:1.5; }
+  #listBtn { display:none; }
+  #io { width:100%; height:140px; margin-top:8px; font:12px ui-monospace,monospace; }
+  @media (max-width:700px) {
+    #listBtn { display:inline-block; }
+    #side { display:none; position:fixed; inset:24px 12px; width:auto; z-index:20; border:1px solid var(--line); border-radius:10px; box-shadow:0 0 0 100vmax rgba(40,30,15,.45); }
+    #side.open { display:flex; }
+    #sideHead { display:flex; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>From Orlanth with Love</h1>
+  <span id="layers" style="display:contents"></span>
+  <span class="spacer"></span>
+  <span role="group" aria-label="Näkymä"><button id="allBtn" aria-pressed="true">Koko kartta</button> <button id="onlyBtn" aria-pressed="false">Seikkailualue</button></span>
+  <button id="listBtn">Aikajana</button>
+  <button id="editBtn" aria-pressed="false">Muokkaa</button>
+  <button id="ioBtn" hidden>Vie / tuo</button>
+</header>
+<div id="main">
+<main id="view">
+  <div id="stage">
+    <img id="img" alt="Kartta">
+    <svg id="route"></svg>
+  </div>
+  <div id="pins"></div>
+  <div id="zoom" class="box">
+    <button data-z="1.4" aria-label="Lähennä">+</button>
+    <button data-z="0.714" aria-label="Loitonna">−</button>
+    <button data-z="fit" aria-label="Näytä koko kartta">⤢</button>
+  </div>
+  <div id="hint" class="box" hidden>Reitin mutka: vedä viivan pientä pistettä. Napauta mutkaa poistaaksesi.</div>
+  <div id="card" class="box" hidden></div>
+</main>
+<aside id="side" aria-label="Aikajana">
+  <div id="sideHead"><strong>Aikajana</strong><button id="listClose">Sulje</button></div>
+  <ol id="list"></ol>
+</aside>
+</div>
+
+<script src="data.js"></script>
+<script>
+const D = window.KARTTA, KEY = "kampanjakartta-v6";
+const $ = id => document.getElementById(id);
+const view = $("view"), stage = $("stage"), img = $("img"), card = $("card");
+let points = load(), mapId = "alue", t = {x:0, y:0, k:1}, edit = false, sel = null;
+let on = new Set(D.campaigns.map(c => c.id));
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) return s.filter(p => D.campaigns.some(c => c.id === p.c)); } catch (e) {}
+  return structuredClone(D.points);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(points)); } catch (e) {} }
+const camp = id => D.campaigns.find(c => c.id === id) || D.campaigns[0];
+const visible = () => points.filter(p => p.map === mapId && on.has(p.c));
+// Päivä suomalaisittain; pelkkä vuosi näytetään sellaisenaan
+const date = s => /^\d{4}-\d\d-\d\d$/.test(s || "") ? s.split("-").reverse().map(Number).join(".") : (s || "");
+// Aikajärjestys: pelikerta, sen sisällä j (lisäpaikat ennen pääpistettä < 0, jälkeen > 0)
+const order = (a, b) => a.nro - b.nro || (a.j || 0) - (b.j || 0);
+const same = (a, b) => a.c === b.c && a.nro === b.nro;
+const meta = p => [date(p.pvm), p.nro ? `pelikerta ${p.nro}` : "lähtö"].filter(Boolean).join(" · ");
+
+function fit() {
+  const r = view.getBoundingClientRect(), b = bounds(), w = b.x1 - b.x0, h = b.y1 - b.y0;
+  t.k = Math.min(r.width / w, r.height / h);
+  t.x = (r.width - w * t.k) / 2 - b.x0 * t.k; t.y = (r.height - h * t.k) / 2 - b.y0 * t.k;
+  place();
+}
+function home() {
+  const m = D.maps[mapId], w = view.clientWidth, h = view.clientHeight;
+  const last = visible().sort(order).pop() || {x: m.w / 2, y: m.h / 2};
+  t.k = Math.max(w / m.w, h / m.h, Math.min(w, h) / 600);
+  const clamp = (v, size, map) => Math.min(0, Math.max(size - map * t.k, v));
+  t.x = clamp(w / 2 - last.x * t.k, w, m.w); t.y = clamp(h / 2 - last.y * t.k, h, m.h);
+  place();
+}
+function zoom(f, cx, cy) {
+  const r = view.getBoundingClientRect();
+  if (cx === undefined) { cx = r.width / 2; cy = r.height / 2; }
+  const min = Math.min(r.width / (world.x1 - world.x0), r.height / (world.y1 - world.y0)) * 0.8;
+  const k = Math.min(6, Math.max(min, t.k * f));
+  t.x = cx - (cx - t.x) * k / t.k; t.y = cy - (cy - t.y) * k / t.k; t.k = k;
+  place();
+}
+function place() {
+  // Reitin paksuus pysyy samana ruudulla zoomista riippumatta
+  for (const l of $("route").children) {
+    l.setAttribute("stroke-width", l.dataset.w / t.k);
+    l.setAttribute("stroke-dasharray", `${10 / t.k} ${7 / t.k}`);
+  }
+  stage.style.transform = `translate(${t.x}px,${t.y}px) scale(${t.k})`;
+  for (const el of $("pins").children) {
+    const via = !el.dataset.id;
+    const p = via ? {x: +el.dataset.x, y: +el.dataset.y} : points.find(q => q.id === el.dataset.id);
+    if (el.dataset.len) el.hidden = el.dataset.len * t.k < 46;
+    el.style.left = t.x + p.x * t.k + "px"; el.style.top = t.y + p.y * t.k + "px";
+  }
+  placeCard();
+}
+// Muokkaustilassa reitin mutkat (iso piste) ja uuden mutkan paikat (pieni piste)
+function handles(box, from, to) {
+  const path = [[from.x, from.y], ...(to.via || []), [to.x, to.y]];
+  const add = (cls, label, i, [x, y], len) => {
+    const b = Object.assign(document.createElement("button"), {className: cls});
+    Object.assign(b.dataset, {seg: to.id, i, x, y}); if (len !== undefined) b.dataset.len = len;
+    b.setAttribute("aria-label", label); box.append(b);
+  };
+  path.slice(1).forEach(([x, y], i) => {
+    const [px, py] = path[i];
+    add("via mid", "Lisää mutka reittiin", i, [(px + x) / 2, (py + y) / 2], Math.hypot(x - px, y - py));
+    if (i < path.length - 2) add("via", "Reitin mutka", i, [x, y]);
+  });
+}
+const cut = p => (D.katkot || []).includes(p.id);
+function render() {
+  const vis = visible().sort(order);
+  clearTimeout(hover);
+  const pins = $("pins"); pins.textContent = "";
+  let lines = "";
+  for (const c of D.campaigns) {
+    const list = vis.filter(p => p.c === c.id);
+    if (list.length > 1) {
+      // Reitti katkaistaan niiden pisteiden kohdalla, joihin ei piirretä viivaa
+      const parts = [];
+      list.forEach((p, i) => {
+        if (!i || cut(p)) parts.push([[p.x, p.y]]);
+        else parts.at(-1).push(...(p.via || []), [p.x, p.y]);
+      });
+      for (const [col, w] of [["#fff", 6], [c.vari, 3]]) for (const part of parts)
+        lines += `<polyline points="${part.join(" ")}" fill="none" stroke="${col}" data-w="${w}"/>`;
+    }
+    if (edit) list.slice(1).forEach((p, i) => { if (!cut(p)) handles(pins, list[i], p); });
+    const now = list.filter(p => !p.lisa).pop();
+    list.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "pin" + (p.lisa ? " small" : "") + (p === now ? " now" : "") + (p.id === sel ? " sel" : "");
+      b.dataset.id = p.id; b.textContent = p.lisa ? "" : p.nro; b.setAttribute("aria-label", p.nimi); b.style.background = c.vari;
+      b.onpointerenter = e => { if (e.pointerType === "mouse" && !edit && !ptr.size) hover = setTimeout(() => select(p.id), 200); };
+      b.onpointerleave = b.onpointerdown = () => clearTimeout(hover);
+      pins.append(b);
+    });
+  }
+  $("route").innerHTML = lines;
+  crop(); place(); timeline(); showCard();
+}
+function info(p, box) {
+  box.textContent = "";
+  for (const [cls, text] of [["meta", meta(p)], ["title", p.nimi], ["sum", p.teksti]])
+    box.append(Object.assign(document.createElement("span"), {className: cls, textContent: text}));
+}
+// Vaihtaa valinnan piirtämättä markkereita uudelleen
+function select(id) {
+  if (sel === id) return;
+  sel = id;
+  for (const el of $("pins").children) el.classList.toggle("sel", el.dataset.id === id);
+  timeline(); showCard();
+}
+// Sijoittaa ikkunan valitun markkerin viereen; kapealla ruudulla ala- tai yläpuolelle
+function placeCard() {
+  const p = points.find(q => q.id === sel);
+  if (!p || card.hidden) return;
+  const W = view.clientWidth, H = view.clientHeight, x = t.x + p.x * t.k, y = t.y + p.y * t.k, gap = 26;
+  card.style.visibility = x < 0 || y < 0 || x > W || y > H ? "hidden" : "";
+  card.style.right = "auto"; card.style.maxHeight = H - 16 + "px";
+  const cw = card.offsetWidth;
+  let left, top;
+  if (x + gap + cw <= W - 8 || x - gap - cw >= 8) {
+    left = x + gap + cw <= W - 8 ? x + gap : x - gap - cw;
+    top = Math.max(8, Math.min(H - card.offsetHeight - 8, y - 40));
+  } else {
+    const below = H - y - gap - 8, above = y - gap - 8, down = below >= above;
+    card.style.maxHeight = Math.max(120, down ? below : above) + "px";
+    left = Math.max(8, Math.min(W - cw - 8, x - cw / 2));
+    top = down ? y + gap : Math.max(8, y - gap - card.offsetHeight);
+  }
+  card.style.left = left + "px"; card.style.top = top + "px";
+}
+function timeline() {
+  const list = $("list"), scroll = list.scrollTop; list.textContent = "";
+  const all = points.filter(p => on.has(p.c)).sort(order);
+  for (const p of all) {
+    if (p.lisa && all.some(q => !q.lisa && same(p, q))) continue;
+    const li = document.createElement("li"), b = document.createElement("button");
+    info(p, b); b.dataset.id = p.id; b.setAttribute("aria-current", p.id === sel);
+    b.onclick = () => go(p);
+    li.append(b);
+    const group = all.filter(q => same(p, q));
+    if (!p.lisa && group.length > 1) {
+      const places = Object.assign(document.createElement("div"), {className: "places"});
+      for (const q of group) {
+        const chip = Object.assign(document.createElement("button"), {textContent: q.nimi, onclick: () => go(q)});
+        chip.setAttribute("aria-current", q.id === sel); places.append(chip);
+      }
+      li.append(places);
+    }
+    list.append(li);
+  }
+  list.scrollTop = scroll;
+}
+function go(p) {
+  $("side").classList.remove("open");
+  sel = p.id; render();
+  const w = view.clientWidth, h = view.clientHeight, small = w < 700 && t.k < 0.7;
+  const x = t.x + p.x * t.k, y = t.y + p.y * t.k;
+  if (small || x < 40 || y < 40 || x > w - 40 || y > h - 40) {
+    if (small) t.k = 0.8;
+    t.x = w / 2 - p.x * t.k; t.y = h * (w < 700 ? 0.2 : 0.5) - p.y * t.k; place();
+  }
+}
+function showCard() {
+  const p = points.find(q => q.id === sel);
+  if (!p || p.map !== mapId || !on.has(p.c)) { card.hidden = true; return; }
+  card.hidden = false; card.textContent = "";
+  const add = (tag, props, parent = card) => { const e = Object.assign(document.createElement(tag), props); parent.append(e); return e; };
+  const close = add("button", {id: "close", textContent: "×", onclick: () => select(null)});
+  close.setAttribute("aria-label", "Sulje");
+  if (edit) {
+    add("small", {textContent: "Nimi"});
+    add("input", {value: p.nimi, oninput: e => { p.nimi = e.target.value; save(); timeline(); }});
+    if (!p.lisa) {
+    add("small", {textContent: "Päivämäärä tai vuosi"});
+    add("input", {value: p.pvm || "", placeholder: "2025-06-07", oninput: e => { p.pvm = e.target.value.trim(); save(); timeline(); }});
+    add("small", {textContent: "Pelikerta"});
+    add("input", {type: "number", min: 0, value: p.nro, onchange: e => { const n = Math.max(0, parseInt(e.target.value) || 0); points.filter(q => same(p, q)).forEach(q => q.nro = n); save(); render(); }});
+    }
+    if (D.campaigns.length > 1) {
+    add("small", {textContent: "Kampanja"});
+    const s = add("select", {onchange: e => { p.c = e.target.value; on.add(p.c); save(); layers(); render(); }});
+    D.campaigns.forEach(c => add("option", {value: c.id, textContent: c.nimi, selected: c.id === p.c}, s));
+    }
+    add("small", {textContent: "Kuvaus"});
+    add("textarea", {value: p.teksti, rows: 10, oninput: e => { p.teksti = e.target.value; save(); timeline(); }});
+  } else {
+    add("small", {textContent: meta(p)});
+    add("h2", {textContent: p.nimi});
+    add("p", {textContent: p.teksti});
+  }
+  const row = add("div", {className: "row"});
+  if (edit) {
+    add("button", {textContent: "+ paikka ennen", onclick: () => addPlace(p, 0)}, row);
+    add("button", {textContent: "+ paikka jälkeen", onclick: () => addPlace(p, 1)}, row);
+    const extra = !p.lisa && points.some(q => q.lisa && same(p, q));
+    add("button", {textContent: extra ? "Poista piste ja sen lisäpaikat" : "Poista piste", onclick: () => { points = points.filter(q => p.lisa ? q.id !== p.id : !same(p, q)); sel = null; save(); render(); }}, row);
+  }
+  placeCard();
+}
+function exportCard() {
+  sel = null; render(); card.hidden = false; Object.assign(card.style, {left: "auto", right: "10px", top: "10px", maxHeight: "calc(100% - 20px)", visibility: ""});
+  card.innerHTML = '<h2>Vie / tuo</h2><small>Kopioi teksti talteen, tai liitä aiemmin kopioitu ja paina Tuo.</small><textarea id="io"></textarea><div class="row"><button id="cp">Kopioi</button><button id="im">Tuo</button><button id="rs">Palauta alkuperäiset</button><button id="cl">Sulje</button></div><small id="msg"></small>';
+  $("io").value = JSON.stringify(points, null, 1);
+  $("cp").onclick = () => navigator.clipboard.writeText($("io").value)
+    .then(() => $("msg").textContent = "Kopioitu.")
+    .catch(() => { $("io").select(); $("msg").textContent = "Valitse teksti ja kopioi näppäimillä."; });
+  $("im").onclick = () => {
+    try {
+      const s = JSON.parse($("io").value);
+      const ok = Array.isArray(s) && s.every(p => p && p.id && D.maps[p.map] && [p.x, p.y, p.nro].every(Number.isFinite) && (p.via === undefined || Array.isArray(p.via) && p.via.every(v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite))));
+      if (!ok) throw 0;
+      points = s; save(); render(); $("msg").textContent = "Tuotu.";
+    } catch (e) { $("msg").textContent = "Tekstiä ei voitu lukea, mitään ei muutettu."; }
+  };
+  let armed = false;
+  $("rs").onclick = () => {
+    if (!armed) { armed = true; $("rs").textContent = "Paina uudelleen: omat pisteet häviävät"; return; }
+    points = structuredClone(D.points); save(); render(); card.hidden = true;
+  };
+  $("cl").onclick = () => card.hidden = true;
+}
+// Koko maailman rajat pääkartan pikseleinä, taustakartat mukaan lukien
+const world = {x0: 0, y0: 0, x1: D.maps.alue.w, y1: D.maps.alue.h};
+// Ohutlevysplini (thin plate spline): kuvan kohta -> pääkartan kohta, tarkka annetuissa pisteissä
+function spline(P) {
+  const U = (x, y) => { const r = x * x + y * y; return r ? r * Math.log(r) : 0; };
+  const n = P.length, S = 1000, q = P.map(p => [p[0] / S, p[1] / S]);
+  const A = Array.from({length: n + 3}, () => Array(n + 5).fill(0));
+  q.forEach(([x, y], i) => {
+    q.forEach(([a, b], j) => A[i][j] = U(x - a, y - b));
+    A[i][i] += 0.002;
+    [1, x, y].forEach((v, k) => A[i][n + k] = A[n + k][i] = v);
+    A[i][n + 3] = P[i][2]; A[i][n + 4] = P[i][3];
+  });
+  for (let i = 0; i < n + 3; i++) {
+    let m = i;
+    for (let r = i + 1; r < n + 3; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]];
+    for (let r = 0; r < n + 3; r++) if (r !== i) {
+      const f = A[r][i] / A[i][i];
+      for (let c = i; c < n + 5; c++) A[r][c] -= f * A[i][c];
+    }
+  }
+  const w = A.map((row, i) => [row[n + 3] / row[i], row[n + 4] / row[i]]);
+  return (px, py) => {
+    const x = px / S, y = py / S;
+    return [0, 1].map(d => q.reduce((s, [a, b], i) => s + w[i][d] * U(x - a, y - b), w[n][d] + w[n + 1][d] * x + w[n + 2][d] * y));
+  };
+}
+// Piirtää kuvan venytettynä kankaalle pieninä kolmioina
+function warped(b) {
+  const f = spline(b.pisteet), N = 36;
+  const grid = Array.from({length: N + 1}, (_, j) => Array.from({length: N + 1}, (_, i) => {
+    const s = [b.w * i / N, b.h * j / N]; return {s, d: f(...s)};
+  }));
+  const all = grid.flat().map(v => v.d);
+  const x0 = Math.floor(Math.min(...all.map(p => p[0]))), y0 = Math.floor(Math.min(...all.map(p => p[1])));
+  const x1 = Math.ceil(Math.max(...all.map(p => p[0]))), y1 = Math.min(b.alaraja, Math.ceil(Math.max(...all.map(p => p[1]))));
+  const el = Object.assign(document.createElement("canvas"), {className: "bg", width: x1 - x0, height: y1 - y0});
+  Object.assign(el.style, {position: "absolute", left: x0 + "px", top: y0 + "px"});
+  const src = new Image();
+  src.onload = () => {
+    const cut = Object.assign(document.createElement("canvas"), {width: b.w, height: b.h}), c = cut.getContext("2d");
+    c.beginPath(); b.alue.forEach(p => c.lineTo(...p)); c.clip(); c.drawImage(src, 0, 0, b.w, b.h);
+    const g = el.getContext("2d");
+    const tri = (a, p, q) => {
+      const [ax, ay] = a.s, ux = p.s[0] - ax, uy = p.s[1] - ay, vx = q.s[0] - ax, vy = q.s[1] - ay;
+      const [X, Y] = a.d, Ux = p.d[0] - X, Uy = p.d[1] - Y, Vx = q.d[0] - X, Vy = q.d[1] - Y;
+      const det = ux * vy - vx * uy;
+      const m = [(Ux * vy - Vx * uy) / det, (Uy * vy - Vy * uy) / det, (Vx * ux - Ux * vx) / det, (Vy * ux - Uy * vx) / det];
+      const cx = (a.d[0] + p.d[0] + q.d[0]) / 3, cy = (a.d[1] + p.d[1] + q.d[1]) / 3;
+      g.save(); g.beginPath();
+      // hieman isompi kolmio, ettei saumoja jää näkyviin
+      for (const v of [a, p, q]) {
+        const dx = v.d[0] - cx, dy = v.d[1] - cy, l = Math.hypot(dx, dy) || 1;
+        g.lineTo(v.d[0] - x0 + dx / l, v.d[1] - y0 + dy / l);
+      }
+      g.clip();
+      g.transform(m[0], m[1], m[2], m[3], X - x0 - m[0] * ax - m[2] * ay, Y - y0 - m[1] * ax - m[3] * ay);
+      g.drawImage(cut, 0, 0); g.restore();
+    };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      tri(grid[j][i], grid[j][i + 1], grid[j + 1][i]);
+      tri(grid[j + 1][i + 1], grid[j + 1][i], grid[j][i + 1]);
+    }
+  };
+  src.src = b.src;
+  return {el, box: [[x0, y0], [x1, y1]]};
+}
+function backgrounds() {
+  img.style.clipPath = D.alueRajaus;
+  for (const b of D.taustat) {
+    if (b.pisteet) {
+      const {el, box} = warped(b);
+      stage.insertBefore(el, img);
+      for (const [X, Y] of box) {
+        world.x0 = Math.min(world.x0, X); world.y0 = Math.min(world.y0, Y);
+        world.x1 = Math.max(world.x1, X); world.y1 = Math.max(world.y1, Y);
+      }
+      continue;
+    }
+    const el = Object.assign(document.createElement("img"), {className: "bg", src: b.src, width: b.w, height: b.h, alt: ""});
+    el.style.transform = `matrix(${b.m})`;
+    if (b.suodin) { el.style.filter = b.suodin; el.style.opacity = b.peitto; } if (b.rajaus) el.style.clipPath = b.rajaus;
+    stage.insertBefore(el, img);
+    const [a, c2, c, d2, e, f] = b.m;
+    for (const [x, y] of [[0, 0], [b.w, 0], [0, b.h], [b.w, b.h]]) {
+      const X = a * x + c * y + e, Y = c2 * x + d2 * y + f;
+      world.x0 = Math.min(world.x0, X); world.y0 = Math.min(world.y0, Y);
+      world.x1 = Math.max(world.x1, X); world.y1 = Math.max(world.y1, Y);
+    }
+  }
+}
+function base() {
+  const m = D.maps.alue;
+  img.src = m.src; img.width = m.w; img.height = m.h;
+  $("route").setAttribute("width", m.w); $("route").setAttribute("height", m.h);
+}
+// Pelkkä seikkailualue: rajaus kaikkien pisteiden ympärille
+let only = false;
+function bounds() {
+  const ps = points.filter(p => on.has(p.c));
+  if (!only || !ps.length) return world;
+  const all = ps.flatMap(p => [[p.x, p.y], ...(p.via || [])]);
+  const xs = all.map(a => a[0]), ys = all.map(a => a[1]), pad = 110;
+  return {x0: Math.min(...xs) - pad, y0: Math.min(...ys) - pad, x1: Math.max(...xs) + pad, y1: Math.max(...ys) + pad};
+}
+function crop() {
+  const b = bounds();
+  stage.style.clipPath = only ? `polygon(${b.x0}px ${b.y0}px,${b.x1}px ${b.y0}px,${b.x1}px ${b.y1}px,${b.x0}px ${b.y1}px)` : "";
+  for (const el of stage.querySelectorAll(".bg")) el.hidden = only;
+  $("allBtn").setAttribute("aria-pressed", !only); $("onlyBtn").setAttribute("aria-pressed", only);
+}
+function mode(v) { only = v; crop(); fit(); }
+function layers() {
+  const box = $("layers"); box.textContent = "";
+  if (D.campaigns.length < 2) return;
+  for (const c of D.campaigns) {
+    const l = document.createElement("label"); l.className = "layer";
+    const i = Object.assign(document.createElement("input"), {type: "checkbox", checked: on.has(c.id)});
+    i.onchange = () => { i.checked ? on.add(c.id) : on.delete(c.id); render(); };
+    const d = document.createElement("span"); d.className = "dot"; d.style.background = c.vari;
+    l.append(i, d, c.nimi); box.append(l);
+  }
+}
+
+/* Osoittimet: raahaus, nipistys, pisteen valinta ja siirto */
+const ptr = new Map(); let hover, grab = null, moved = 0, pinch = 0;
+const local = e => { const r = view.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+view.addEventListener("pointerdown", e => {
+  if (e.target.closest(".box") || e.button) return;
+  view.setPointerCapture(e.pointerId);
+  ptr.set(e.pointerId, local(e));
+  if (ptr.size === 1) {
+    const v = e.target.closest(".via");
+    grab = {pin: e.target.closest(".pin")?.dataset.id, via: v && {seg: v.dataset.seg, i: +v.dataset.i, mid: v.classList.contains("mid")}};
+    moved = 0;
+  }
+  else { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); grab = null; }
+});
+view.addEventListener("pointermove", e => {
+  const prev = ptr.get(e.pointerId); if (!prev) return;
+  const q = local(e); ptr.set(e.pointerId, q);
+  if (ptr.size === 2) {
+    const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch) zoom(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    pinch = d; return;
+  }
+  moved += Math.hypot(q.x - prev.x, q.y - prev.y);
+  if (!grab || moved < 4) return;
+  if (edit && grab.via) {
+    const g = grab.via, p = points.find(r => r.id === g.seg), at = [Math.round((q.x - t.x) / t.k), Math.round((q.y - t.y) / t.k)];
+    p.via ||= [];
+    if (g.mid) { p.via.splice(g.i, 0, at); g.mid = false; } else p.via[g.i] = at;
+    render();
+  } else if (edit && grab.pin) {
+    const p = points.find(r => r.id === grab.pin);
+    p.x = Math.round((q.x - t.x) / t.k); p.y = Math.round((q.y - t.y) / t.k);
+    render();
+  } else { view.classList.add("drag"); t.x += q.x - prev.x; t.y += q.y - prev.y; place(); }
+});
+function release(e) {
+  const q = ptr.get(e.pointerId); if (!q) return;
+  ptr.delete(e.pointerId); view.classList.remove("drag");
+  if (!grab || e.type === "pointercancel") return;
+  if (moved >= 4) { if (edit && (grab.pin || grab.via)) save(); }
+  else if (grab.via) { if (!grab.via.mid) removeVia(grab.via); }
+  else if (grab.pin) { sel = grab.pin; render(); }
+  else if (edit) addPoint((q.x - t.x) / t.k, (q.y - t.y) / t.k);
+  else { sel = null; render(); }
+  grab = null;
+}
+view.addEventListener("pointerup", release);
+view.addEventListener("pointercancel", release);
+view.addEventListener("wheel", e => {
+  if (e.target.closest("#card")) return;
+  e.preventDefault(); const q = local(e);
+  zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), q.x, q.y);
+}, {passive: false});
+// Näppäimistö: Enter pisteen kohdalla
+view.addEventListener("click", e => {
+  if (e.detail !== 0) return;
+  const v = e.target.closest(".via:not(.mid)");
+  if (v) return removeVia({seg: v.dataset.seg, i: +v.dataset.i});
+  const pin = e.target.closest(".pin");
+  if (pin) { sel = pin.dataset.id; render(); }
+});
+
+function removeVia({seg, i}) {
+  const p = points.find(r => r.id === seg);
+  p.via.splice(i, 1); if (!p.via.length) delete p.via;
+  save(); render();
+}
+// Uusi pieni paikka samalle pelikerralle valitun pisteen viereen
+function addPlace(p, after) {
+  const group = points.filter(q => same(p, q)).sort(order);
+  const q = {id: "p" + Date.now(), map: p.map, c: p.c, nro: p.nro, lisa: true, x: Math.round(p.x + 34 / t.k), y: Math.round(p.y + 34 / t.k), pvm: p.pvm, nimi: "Uusi paikka", teksti: ""};
+  group.splice(group.indexOf(p) + after, 0, q);
+  const main = Math.max(0, group.findIndex(r => !r.lisa));
+  group.forEach((r, i) => r.j = i - main);
+  points.push(q); sel = q.id; save(); render();
+}
+function addPoint(x, y) {
+  if (x < world.x0 || y < world.y0 || x > world.x1 || y > world.y1) return;
+  const c = D.campaigns.find(c => on.has(c.id)) || D.campaigns[0];
+  on.add(c.id);
+  const max = Math.max(0, ...points.filter(p => p.c === c.id).map(p => p.nro));
+  const p = {id: "p" + Date.now(), map: mapId, c: c.id, nro: max + 1, x: Math.round(x), y: Math.round(y), pvm: "", nimi: "Uusi piste", teksti: ""};
+  points.push(p); sel = p.id; save(); layers(); render();
+}
+$("allBtn").onclick = () => mode(false);
+$("onlyBtn").onclick = () => mode(true);
+$("editBtn").onclick = () => {
+  if (!edit) only = false;
+  edit = !edit; $("editBtn").setAttribute("aria-pressed", edit);
+  $("editBtn").textContent = edit ? "Lopeta muokkaus" : "Muokkaa";
+  $("ioBtn").hidden = !edit; $("hint").hidden = !edit; view.classList.toggle("edit", edit);
+  render();
+};
+$("ioBtn").onclick = exportCard;
+$("zoom").onclick = e => { const z = e.target.dataset.z; if (z) z === "fit" ? fit() : zoom(+z); };
+$("listBtn").onclick = () => $("side").classList.add("open");
+$("listClose").onclick = () => $("side").classList.remove("open");
+addEventListener("keydown", e => { if (e.key === "Escape") { $("side").classList.remove("open"); select(null); } });
+// Koon muuttuessa sama kohta pysyy keskellä
+let size;
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  if (size) { t.x += (w - size.w) / 2; t.y += (h - size.h) / 2; place(); } else home();
+  size = {w, h};
+}).observe(view);
+backgrounds(); base(); layers(); render();
+</script>
+</body>
+</html>
